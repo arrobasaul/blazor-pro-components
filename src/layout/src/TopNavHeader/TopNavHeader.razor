@@ -12,39 +12,44 @@
         }
 
         <div style="flex: 1;" class="@BaseClassName-menu">
-            <BaseMenu Mode="Mode" MenuData="MenuData" />
+            @* <BaseMenu Mode="Mode" MenuData="MenuData" /> *@
+            @ItemTemplate
         </div>
     </div>
 </div>
 
 @code
 {
-    RenderFragment HeaderDom => DefaultRenderLogoAndTitle();
+    
 
+    RenderFragment HeaderDom => DefaultRenderLogoAndTitle();
     RenderFragment DefaultRenderLogoAndTitle()
     {
         if (!MenuHeaderRender)
         {
             return null;
         }
-
+        if (MenuData != null && MenuData!.Count() > 0)
+        {
+            return null;
+        }
         var logoDom = DefaultRenderLogo();
         RenderFragment titleDom =@<h1>@Title</h1>;
 
-if (Collapsed)
-{
-titleDom = null;
-}
+        if (Collapsed)
+        {
+        titleDom = null;
+        }
 
-if (Layout == Layout.Mix)
-{
-return null;
-}
+        if (Layout == Layout.Mix)
+        {
+        return null;
+        }
 
-return @<a href="/">
-    @logoDom
-    @titleDom
-</a>;
+        return @<a href="/">
+            @logoDom
+            @titleDom
+        </a>;
 }
 
 RenderFragment DefaultRenderLogo()

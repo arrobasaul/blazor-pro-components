@@ -1,6 +1,9 @@
 @namespace AntDesign.ProLayout
+@using Microsoft.AspNetCore.Components.Authorization
 @using Microsoft.AspNetCore.Components.Routing
+@using Moni.Web.Shared.Managers.Account
 @inherits AntProComponentBase
+
 
 <Menu Mode="Mode"
       OpenKeys="OpenKeys"
@@ -12,11 +15,25 @@
       OnMenuItemClicked="OnMenuItemClicked"
       SelectedKeys="SelectedKeys"
       SelectedKeysChanged="SelectedKeysChanged">
+      @* @menuItemTemplate(MenuData, false) *@
+         @* @(async () =>
+         {
+            await @menuItemTemplate(MenuData, false);
+         }) *@
+    @* @RenderFragmentInfo *@
     @menuItemTemplate(MenuData, false)
 </Menu>
 
 @code
 {
+    // @menuItemTemplate(MenuData, false)
+    [Inject] private ReuseTabsService TabService { get; set; }
+    [Inject] private AuthenticationStateProvider AuthenticationStateProvider { get; set; }
+    [Inject] private NavigationManager NavigationManager { get; set; }
+    [Inject] private ILoginManager? LoginManager { get; set; }
+    private RenderFragment? RenderFragmentInfo { get; set; } = null;
+    private static Microsoft.AspNetCore.Components.Authorization.AuthenticationState? AuthState { get; set; } = null;
+    private static bool isLogin = true;
     RenderFragment title(MenuDataItem menuItem) 
     {
         if (menuItem.TitleTemplate != null)
@@ -33,33 +50,190 @@
         ;
     }
 
-    RenderFragment menuItemTemplate(IEnumerable<MenuDataItem> items, bool isChildren)
+    public RenderFragment menuItemTemplate(IEnumerable<MenuDataItem> items, bool isChildren)
     {
         @if (items == null)
         {
             return builder => { };
         }
 
-        return builder =>
+        return async builder =>
         {
-
             @foreach (var menuItem in items)
             {
                 if (menuItem.Children != null && !menuItem.HideChildrenInMenu)
                 {
-                    builder.AddContent(1,
-                        @<SubMenu TitleTemplate="@title(menuItem)" Key="@menuItem.Key">
-                            @menuItemTemplate(menuItem.Children, true)
-                        </SubMenu>);
+                    if (menuItem.Authority != null)
+                    {
+                        if (await IsAuthorized(menuItem.Authority))
+                        {
+                            builder.AddContent(1,
+                            @<SubMenu TitleTemplate="@title(menuItem)" Key="@menuItem.Key">
+                                @menuItemTemplate(menuItem.Children, true)
+                            </SubMenu>);
+                        }
+                        else
+                        {
+                            builder.AddContent(1,
+                            @<SubMenu TitleTemplate="@title(menuItem)" Key="@menuItem.Key" Style="display:none">
+                                @menuItemTemplate(menuItem.Children, true)
+                            </SubMenu>);
+                        }
+                    }
+                    else
+                    {
+                        builder.AddContent(1,
+                            @<SubMenu TitleTemplate="@title(menuItem)" Key="@menuItem.Key">
+                                 @menuItemTemplate(menuItem.Children, true)
+                            </SubMenu>);
+                    }
                 }
                 else if (!menuItem.HideInMenu)
                 {
-                    builder.AddContent(1,
-                        @<MenuItem Key="@menuItem.Key" RouterLink="@menuItem.Path" RouterMatch="@menuItem.Match">
-                            @title(menuItem)
-                        </MenuItem>);
+                    if (menuItem.Authority != null)
+                    {
+                        if (await IsAuthorized(menuItem.Authority))
+                        {
+                            builder.AddContent(1,
+                                @<MenuItem Key="@menuItem.Key" RouterLink="@menuItem.Path" >
+                                    @title(menuItem)
+                                </MenuItem>);
+                        }
+                        else
+                        {
+                            builder.AddContent(1,
+                                @<MenuItem Key="@menuItem.Key" RouterLink="@menuItem.Path"  Style="display:none">
+                                    @title(menuItem)
+                                </MenuItem>);
+                        }
+                    }
+                    else
+                    {
+                        builder.AddContent(1,
+                            @<MenuItem Key="@menuItem.Key" RouterLink="@menuItem.Path" >
+                                @title(menuItem)
+                            </MenuItem>);
+                    }
                 }
             }
         };
+    }
+    //RouterMatch="@menuItem.Match"
+    // public bool IsAuthorizedTemplate(string[] permissions)
+    // {
+    //     var response = IsAuthorized(permissions);
+    //     return response.Result;
+    // }
+    public async Task<bool> IsAuthorized(string[] permissions)
+    {
+        if (isLogin)
+        {
+            if(AuthState is null)
+            {
+                AuthState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+            }
+
+            if (AuthState == null || AuthState.User == null || !AuthState.User.Identity.IsAuthenticated)
+            {
+                NavigationManager.NavigateTo("/user/login", true);
+                isLogin = false;
+                return await Task.FromResult(false);
+            }
+            foreach (var permission in permissions)
+            {
+                if (await LoginManager.HasPermissionAsync(permission, AuthState.User))
+                {
+                    return await Task.FromResult(true);
+                }
+            }
+            return await Task.FromResult(false);
+        }
+        return await Task.FromResult(false);
+    }
+    // protected override Task OnParametersSetAsync()
+    // {
+    //     //LoadData(MenuData, false);
+    //     if (MenuData == null || !MenuData.Any())
+    //     {
+    //         RenderFragmentInfo = null;
+    //         return Task.CompletedTask;
+    //     }
+    //     RenderFragmentInfo = async (__builder) =>
+    //     {
+    //         foreach (var menuItem in MenuData)
+    //         {
+    //             if (menuItem.Children != null && !menuItem.HideChildrenInMenu)
+    //             {
+    //                 if (menuItem.Authority != null)
+    //                 {
+    //                     if (await IsAuthorized(menuItem.Authority))
+    //                     {
+    //                         __builder.AddContent(1,
+    //                         @<SubMenu TitleTemplate="@title(menuItem)" Key="@menuItem.Key">
+    //                         @menuItemTemplate(menuItem.Children, true)
+    //                         </SubMenu>);
+    //                     }
+    //                     else
+    //                     {
+    //                         __builder.AddContent(1,
+    //                         @<SubMenu TitleTemplate="@title(menuItem)" Key="@menuItem.Key" Style="display:none">
+    //                         @menuItemTemplate(menuItem.Children, true)
+    //                         </SubMenu>);
+    //                     }
+    //                 }
+    //                 else
+    //                 {
+    //                     __builder.AddContent(1,
+    //                         @<SubMenu TitleTemplate="@title(menuItem)" Key="@menuItem.Key">
+    //                     @menuItemTemplate(menuItem.Children, true)
+    //                     </SubMenu>);
+    //                 }
+    //             }
+    //             else if (!menuItem.HideInMenu)
+    //             {
+    //                 if (menuItem.Authority != null)
+    //                 {
+    //                     if (await IsAuthorized(menuItem.Authority))
+    //                     {
+    //                         __builder.AddContent(1,
+    //                             @<MenuItem Key="@menuItem.Key" RouterLink="@menuItem.Path" RouterMatch="@menuItem.Match">
+    //                         @title(menuItem)
+    //                         </MenuItem>);
+    //                     }
+    //                     else
+    //                     {
+    //                         __builder.AddContent(1,
+    //                             @<MenuItem Key="@menuItem.Key" RouterLink="@menuItem.Path" RouterMatch="@menuItem.Match" Style="display:none">
+    //                         @title(menuItem)
+    //                         </MenuItem>);
+    //                     }
+    //                 }
+    //                 else
+    //                 {
+    //                     __builder.AddContent(1,
+    //                         @<MenuItem Key="@menuItem.Key" RouterLink="@menuItem.Path" RouterMatch="@menuItem.Match">
+    //                     @title(menuItem)
+    //                     </MenuItem>);
+    //                 }
+    //             }
+    //         }
+    //     };
+    //     return Task.CompletedTask;
+    // }
+    // protected override async Task OnInitializedAsync()
+    // {
+    //     await base.OnInitializedAsync();
+    //     RenderFragmentInfo = await menuItemTemplate(MenuData, false);
+    // }
+    public bool LoadData(IEnumerable<MenuDataItem> items, bool isChildren)
+    {
+        if(items == null || !items.Any())
+        {
+            RenderFragmentInfo = null;
+            return true;
+        }
+        RenderFragmentInfo = menuItemTemplate(items, isChildren);
+        StateHasChanged();
+        return true;
     }
 }

@@ -7,7 +7,7 @@ namespace AntDesign.ProLayout
     public partial class SelectLang
     {
         [Parameter] 
-        public string[] Locales { get; set; } = { "zh-CN", "zh-TW", "en-US", "pt-BR" };
+        public string[] Locales { get; set; } = { "es-ES", "en-US" };
 
         [Parameter]
         public string SelectedLocale { get; set; } = CultureInfo.CurrentCulture.Name;
@@ -15,19 +15,15 @@ namespace AntDesign.ProLayout
         [Parameter]
         public IDictionary<string, string> LanguageLabels { get; set; } = new Dictionary<string, string>
         {
-            ["zh-CN"] = "简体中文",
-            ["zh-TW"] = "繁体中文",
-            ["en-US"] = "English",
-            ["pt-BR"] = "Português",
+            ["es-ES"] = "Español",
+            ["en-US"] = "Ingles"
         };
 
         [Parameter] 
         public IDictionary<string, string> LanguageIcons { get; set; } = new Dictionary<string, string>
         {
-            ["zh-CN"] = "🇨🇳",
-            ["zh-TW"] = "🇭🇰",
+            ["es-ES"] = "es",
             ["en-US"] = "🇺🇸",
-            ["pt-BR"] = "🇧🇷",
         };
 
         [Parameter] 

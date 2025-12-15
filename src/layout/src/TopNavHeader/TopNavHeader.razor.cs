@@ -33,7 +33,7 @@ namespace AntDesign.ProLayout
         [Parameter] public string[] SelectedKeys { get; set; }
         [Parameter] public EventCallback<string[]> SelectedKeysChanged { get; set; }
         [Parameter] public EventCallback<MenuItem> OnMenuItemClicked { get; set; }
-
+        [Parameter] public RenderFragment ItemTemplate { get; set; }
         protected override void OnInitialized()
         {
             base.OnInitialized();

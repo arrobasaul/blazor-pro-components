@@ -38,7 +38,7 @@ namespace AntDesign.ProLayout
 
     public class ProSettings
     {
-        private string _navTheme = "light";     // light | dark
+        private string _navTheme = "dark";     // light | dark
         private string _layout = "mix";         // side | top | mix
         private string _contentWidth = "Fluid"; // Fluid | Fixed
         private bool _fixedHeader;
